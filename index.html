@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LUCKY RACE - 실시간 경마 베팅</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+KR:wght@400;700;900&display=swap');
+
+  :root {
+    --bg: #0d0e12;
+    --card: #15161e;
+    --border: #1e2030;
+    --neon-pink: #ff2d78;
+    --neon-blue: #00d4ff;
+    --neon-gold: #ffd700;
+    --neon-green: #39ff14;
+    --text: #e0e0e0;
+    --dim: #888;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── BANNERS ── */
+  .banner-strip {
+    width: 100%;
+    overflow: hidden;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .banner-strip:nth-child(1) { background: linear-gradient(90deg,#1a0030,#3d0060,#1a0030); }
+  .banner-strip:nth-child(2) { background: linear-gradient(90deg,#001a2e,#003d5c,#001a2e); }
+  .banner-strip:nth-child(3) { background: linear-gradient(90deg,#1a1000,#3d2c00,#1a1000); }
+
+  .banner-inner {
+    display: inline-block;
+    white-space: nowrap;
+    animation: scroll-left 18s linear infinite;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 2px 0;
+  }
+  .banner-strip:nth-child(2) .banner-inner { animation-duration: 22s; animation-direction: reverse; }
+  .banner-strip:nth-child(3) .banner-inner { animation-duration: 14s; }
+
+  @keyframes scroll-left {
+    0%   { transform: translateX(100vw); }
+    100% { transform: translateX(-100%); }
+  }
+
+  .b1 { color: var(--neon-pink); text-shadow: 0 0 8px var(--neon-pink); }
+  .b2 { color: var(--neon-blue); text-shadow: 0 0 8px var(--neon-blue); }
+  .b3 { color: var(--neon-gold); text-shadow: 0 0 8px var(--neon-gold); }
+
+  @keyframes blink {
+    0%,100% { opacity: 1; }
+    50%      { opacity: 0.3; }
+  }
+  .blink { animation: blink 0.9s ease-in-out infinite; }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 24px;
+    background: linear-gradient(180deg,#0d0e12 0%,#0f1020 100%);
+    border-bottom: 2px solid var(--neon-pink);
+    box-shadow: 0 2px 20px rgba(255,45,120,0.3);
+  }
+
+  .logo {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 900;
+    background: linear-gradient(90deg, var(--neon-pink), var(--neon-blue));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 0 10px rgba(255,45,120,0.6));
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .balance-box {
+    background: linear-gradient(135deg,#1a1500,#2a2000);
+    border: 2px solid var(--neon-gold);
+    border-radius: 8px;
+    padding: 8px 18px;
+    text-align: center;
+    box-shadow: 0 0 15px rgba(255,215,0,0.4), inset 0 0 10px rgba(255,215,0,0.05);
+  }
+  .balance-label { font-size: 0.65rem; color: var(--neon-gold); letter-spacing: 0.1em; text-transform: uppercase; }
+  .balance-amount {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--neon-gold);
+    text-shadow: 0 0 10px var(--neon-gold);
+  }
+
+  .bet-count-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    text-align: center;
+  }
+  .bet-count-label { font-size: 0.65rem; color: var(--dim); }
+  .bet-count-val { font-size: 1rem; font-weight: 700; color: var(--neon-blue); }
+
+  /* ── TIMER ── */
+  .timer-bar {
+    background: #0a0b10;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .timer-label { font-size: 0.8rem; color: var(--dim); }
+  .timer-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--neon-green);
+    text-shadow: 0 0 8px var(--neon-green);
+    min-width: 2.5ch;
+  }
+  .timer-val.urgent { color: var(--neon-pink); text-shadow: 0 0 10px var(--neon-pink); animation: blink 0.5s infinite; }
+  .timer-progress-wrap {
+    flex: 1;
+    height: 6px;
+    background: #1e2030;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .timer-progress {
+    height: 100%;
+    background: linear-gradient(90deg,var(--neon-green),var(--neon-blue));
+    border-radius: 3px;
+    transition: width 0.9s linear, background 0.3s;
+  }
+  .timer-progress.urgent { background: linear-gradient(90deg,var(--neon-pink),#ff8800); }
+
+  /* ── MAIN LAYOUT ── */
+  .main-wrap {
+    display: flex;
+    gap: 16px;
+    padding: 16px 24px;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+
+  /* ── TRACK ── */
+  .track-section { flex: 1; min-width: 0; }
+
+  .section-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .track-container {
+    background: #0a0c14;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: inset 0 0 40px rgba(0,0,0,0.5);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .track-container::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(
+      180deg,
+      transparent,
+      transparent 24%,
+      rgba(255,255,255,0.015) 24%,
+      rgba(255,255,255,0.015) 26%
+    );
+    pointer-events: none;
+  }
+
+  .race-status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .round-badge {
+    background: linear-gradient(135deg,#1a0020,#2d003a);
+    border: 1px solid var(--neon-pink);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--neon-pink);
+    box-shadow: 0 0 8px rgba(255,45,120,0.3);
+  }
+  .race-result-msg {
+    font-weight: 700;
+    font-size: 1rem;
+    min-height: 1.4em;
+    transition: color 0.3s;
+  }
+
+  .lane {
+    position: relative;
+    height: 56px;
+    margin-bottom: 8px;
+    background: linear-gradient(90deg,rgba(255,255,255,0.02),rgba(255,255,255,0.005));
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .lane:last-child { margin-bottom: 0; }
+
+  .lane-label {
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.7rem;
+    color: var(--dim);
+    font-weight: 700;
+    z-index: 2;
+    white-space: nowrap;
+  }
+
+  .finish-line {
+    position: absolute;
+    right: 60px;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: repeating-linear-gradient(
+      180deg,
+      #fff 0px, #fff 6px,
+      #000 6px, #000 12px
+    );
+    opacity: 0.5;
+    z-index: 1;
+  }
+
+  .runner {
+    position: absolute;
+    left: 50px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1.8rem;
+    line-height: 1;
+    z-index: 3;
+    transition: left 0.1s linear;
+    filter: drop-shadow(0 0 4px rgba(255,255,255,0.3));
+  }
+
+  .lane.selected-lane { border-color: var(--neon-gold); box-shadow: 0 0 10px rgba(255,215,0,0.2); }
+  .lane.selected-lane .lane-label { color: var(--neon-gold); }
+
+  /* odds badges on track */
+  .odds-badge {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.7rem;
+    color: var(--neon-green);
+    font-weight: 700;
+    z-index: 2;
+    background: rgba(57,255,20,0.08);
+    border: 1px solid rgba(57,255,20,0.2);
+    border-radius: 4px;
+    padding: 2px 6px;
+  }
+
+  /* ── WINNER ANIMATION ── */
+  @keyframes winner-pulse {
+    0%   { box-shadow: 0 0 10px var(--neon-green); border-color: var(--neon-green); }
+    50%  { box-shadow: 0 0 30px var(--neon-green), 0 0 60px var(--neon-green); }
+    100% { box-shadow: 0 0 10px var(--neon-green); border-color: var(--neon-green); }
+  }
+  .lane.winner { animation: winner-pulse 0.4s ease-in-out 4; border-color: var(--neon-green); }
+
+  /* ── BETTING PANEL ── */
+  .bet-section {
+    width: 320px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  .runner-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .runner-btn {
+    background: #0d0e12;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 8px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 0.85rem;
+  }
+  .runner-btn:hover { border-color: var(--neon-blue); box-shadow: 0 0 8px rgba(0,212,255,0.3); }
+  .runner-btn.active {
+    border-color: var(--neon-gold);
+    background: linear-gradient(135deg,#1a1500,#2a2000);
+    box-shadow: 0 0 12px rgba(255,215,0,0.4);
+    color: var(--neon-gold);
+  }
+  .runner-btn .emoji { font-size: 1.4rem; display: block; margin-bottom: 4px; }
+  .runner-btn .rname { font-weight: 700; }
+  .runner-btn .rodds { font-size: 0.7rem; color: var(--neon-green); }
+
+  /* bet input */
+  .bet-input-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    align-items: center;
+  }
+  .bet-input {
+    flex: 1;
+    background: #0d0e12;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--neon-gold);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1rem;
+    padding: 8px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .bet-input:focus { border-color: var(--neon-gold); box-shadow: 0 0 8px rgba(255,215,0,0.2); }
+
+  .quick-btns {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .quick-btn {
+    background: #0d0e12;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--dim);
+    font-size: 0.75rem;
+    padding: 6px 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 700;
+  }
+  .quick-btn:hover { border-color: var(--neon-blue); color: var(--neon-blue); }
+
+  .action-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+
+  .btn-allin {
+    background: linear-gradient(135deg,#7a0020,#cc0036);
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-weight: 900;
+    font-size: 1rem;
+    padding: 12px;
+    cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
+    box-shadow: 0 0 12px rgba(204,0,54,0.4);
+  }
+  .btn-allin:hover { box-shadow: 0 0 20px rgba(204,0,54,0.7); transform: translateY(-1px); }
+
+  .btn-start {
+    background: linear-gradient(135deg,#003d80,#0066cc);
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-weight: 900;
+    font-size: 1rem;
+    padding: 12px;
+    cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
+    box-shadow: 0 0 12px rgba(0,102,204,0.4);
+  }
+  .btn-start:hover { box-shadow: 0 0 20px rgba(0,102,204,0.7); transform: translateY(-1px); }
+  .btn-start:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .btn-reset {
+    background: #15161e;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--dim);
+    font-size: 0.85rem;
+    padding: 8px;
+    cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+    transition: all 0.2s;
+  }
+  .btn-reset:hover { border-color: var(--neon-pink); color: var(--neon-pink); }
+
+  /* history */
+  .history-list { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto; }
+  .history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.75rem;
+    padding: 4px 8px;
+    background: #0d0e12;
+    border-radius: 4px;
+    border-left: 3px solid var(--border);
+  }
+  .history-item.win { border-left-color: var(--neon-green); }
+  .history-item.lose { border-left-color: var(--neon-pink); }
+  .history-item .hi-round { color: var(--dim); }
+  .history-item .hi-result { font-weight: 700; }
+  .history-item.win .hi-result { color: var(--neon-green); }
+  .history-item.lose .hi-result { color: var(--neon-pink); }
+  .history-item .hi-balance { color: var(--dim); font-size: 0.7rem; }
+
+  /* ── FLASH OVERLAY ── */
+  #flash-overlay {
+    position: fixed;
+    inset: 0;
+    background: red;
+    z-index: 9998;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+  }
+
+  /* ── EDUCATION SCREEN ── */
+  #edu-screen {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 9999;
+    display: none;
+    overflow-y: auto;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+  #edu-screen.visible { opacity: 1; }
+
+  .edu-inner {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 60px 32px 80px;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+
+  .edu-warning-badge {
+    display: inline-block;
+    background: #200000;
+    border: 2px solid #cc0000;
+    border-radius: 8px;
+    padding: 8px 20px;
+    font-size: 0.8rem;
+    color: #cc0000;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 28px;
+  }
+
+  .edu-h1 {
+    font-size: 1.7rem;
+    font-weight: 900;
+    color: #fff;
+    line-height: 1.4;
+    margin-bottom: 20px;
+  }
+
+  .edu-intro {
+    font-size: 0.95rem;
+    color: #aaa;
+    line-height: 1.8;
+    margin-bottom: 36px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid #222;
+  }
+
+  .edu-data-card {
+    background: #0c0c0c;
+    border: 1px solid #222;
+    border-radius: 10px;
+    padding: 24px 28px;
+    margin-bottom: 28px;
+  }
+  .edu-data-card h3 {
+    font-size: 0.8rem;
+    letter-spacing: 0.15em;
+    color: #cc0000;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #1a0000;
+  }
+  .data-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 10px 0;
+    border-bottom: 1px solid #111;
+    gap: 16px;
+  }
+  .data-row:last-child { border-bottom: none; }
+  .data-label { font-size: 0.85rem; color: #777; flex-shrink: 0; }
+  .data-val { font-size: 0.95rem; color: #e0e0e0; font-weight: 700; text-align: right; }
+
+  .edu-section { margin-bottom: 28px; }
+  .edu-section h2 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #ccc;
+    margin-bottom: 12px;
+    padding-left: 12px;
+    border-left: 3px solid #cc0000;
+  }
+  .edu-section p {
+    font-size: 0.88rem;
+    color: #888;
+    line-height: 1.8;
+    padding-left: 15px;
+  }
+  .edu-section strong { color: #ccc; }
+
+  .edu-conclusion {
+    background: #0c0000;
+    border: 1px solid #cc0000;
+    border-radius: 10px;
+    padding: 24px 28px;
+    margin-top: 32px;
+  }
+  .edu-conclusion p {
+    font-size: 0.92rem;
+    color: #999;
+    line-height: 1.8;
+  }
+  .edu-conclusion strong { color: #fff; }
+
+  .hotline-box {
+    background: #000;
+    border: 1px solid #333;
+    border-radius: 10px;
+    padding: 20px 28px;
+    margin-top: 20px;
+    text-align: center;
+  }
+  .hotline-box p { font-size: 0.8rem; color: #555; margin-bottom: 6px; }
+  .hotline-num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 0.1em;
+  }
+  .hotline-sub { font-size: 0.75rem; color: #444; margin-top: 6px; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: #0d0e12; }
+  ::-webkit-scrollbar-thumb { background: #2a2b3a; border-radius: 3px; }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #1a1b25;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 24px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text);
+    z-index: 9000;
+    transition: transform 0.3s ease, opacity 0.3s;
+    opacity: 0;
+    white-space: nowrap;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  #toast.win-toast { border-color: var(--neon-green); color: var(--neon-green); }
+  #toast.lose-toast { border-color: var(--neon-pink); color: var(--neon-pink); }
+
+  /* racing progress bar style for lanes */
+  .lane-progress {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 0%;
+    background: linear-gradient(90deg,rgba(255,215,0,0.05),rgba(255,215,0,0.0));
+    pointer-events: none;
+    transition: width 0.1s linear;
+  }
+  .lane.selected-lane .lane-progress { background: linear-gradient(90deg,rgba(255,215,0,0.08),transparent); }
+
+</style>
+</head>
+<body>
+
+<!-- BANNERS -->
+<div class="banner-strip">
+  <span class="banner-inner b1 blink">
+    &nbsp;&nbsp;&nbsp;🔥 신규가입 30% 보너스 이벤트 진행중! 🔥 &nbsp;&nbsp;&nbsp; ⭐ 매일 첫 충전 10% 추가 지급 ⭐ &nbsp;&nbsp;&nbsp; 🔥 신규가입 30% 보너스 이벤트 진행중! 🔥 &nbsp;&nbsp;&nbsp; ⭐ 매일 첫 충전 10% 추가 지급 ⭐ &nbsp;&nbsp;&nbsp; 🔥 신규가입 30% 보너스 이벤트 진행중! 🔥
+  </span>
+</div>
+<div class="banner-strip">
+  <span class="banner-inner b2">
+    &nbsp;&nbsp;&nbsp;⚡ 전국 최고 배당률 보장! 출금 5분내 처리! ⚡ &nbsp;&nbsp;&nbsp; 💎 VIP 회원 전용 특별 배당 적용 중 💎 &nbsp;&nbsp;&nbsp; ⚡ 전국 최고 배당률 보장! 출금 5분내 처리! ⚡ &nbsp;&nbsp;&nbsp; 💎 VIP 회원 전용 특별 배당 적용 중 💎 &nbsp;&nbsp;&nbsp;
+  </span>
+</div>
+<div class="banner-strip">
+  <span class="banner-inner b3 blink">
+    &nbsp;&nbsp;&nbsp;🎰 주말 낙첨금 10% 캐시백 이벤트 🎰 &nbsp;&nbsp;&nbsp; 🏆 이번 주 대박 당첨자 속출! 참여하세요! 🏆 &nbsp;&nbsp;&nbsp; 🎰 주말 낙첨금 10% 캐시백 이벤트 🎰 &nbsp;&nbsp;&nbsp; 🏆 이번 주 대박 당첨자 속출! 참여하세요! 🏆 &nbsp;&nbsp;&nbsp;
+  </span>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">🏇 LUCKY RACE</div>
+  <div class="header-right">
+    <div class="bet-count-box">
+      <div class="bet-count-label">베팅 횟수</div>
+      <div class="bet-count-val" id="header-bet-count">0 / 15</div>
+    </div>
+    <div class="balance-box">
+      <div class="balance-label">보유금액</div>
+      <div class="balance-amount" id="header-balance">₩ 1,000,000</div>
+    </div>
+  </div>
+</header>
+
+<!-- TIMER -->
+<div class="timer-bar">
+  <span class="timer-label">다음 레이스까지</span>
+  <span class="timer-val" id="timer-val">10</span>
+  <div class="timer-progress-wrap">
+    <div class="timer-progress" id="timer-bar" style="width:100%"></div>
+  </div>
+  <span style="font-size:0.75rem;color:var(--dim)" id="timer-status">베팅 가능</span>
+</div>
+
+<!-- MAIN -->
+<div class="main-wrap">
+
+  <!-- TRACK -->
+  <div class="track-section">
+    <div class="section-title">실시간 레이스 트랙</div>
+    <div class="track-container">
+      <div class="race-status-bar">
+        <div class="round-badge" id="round-badge">ROUND 1</div>
+        <div class="race-result-msg" id="race-result-msg"></div>
+      </div>
+
+      <div id="lanes-wrap">
+        <!-- lanes rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- BETTING PANEL -->
+  <div class="bet-section">
+
+    <div class="panel">
+      <div class="section-title">베팅 선택</div>
+      <div class="runner-grid" id="runner-grid">
+        <!-- runner buttons rendered by JS -->
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="section-title">베팅 금액</div>
+      <div class="bet-input-row">
+        <input type="number" class="bet-input" id="bet-input" placeholder="베팅액 입력" min="1000" step="1000">
+      </div>
+      <div class="quick-btns">
+        <button class="quick-btn" onclick="addBet(10000)">+1만</button>
+        <button class="quick-btn" onclick="addBet(50000)">+5만</button>
+        <button class="quick-btn" onclick="addBet(100000)">+10만</button>
+        <button class="quick-btn" onclick="doDouble()">2배</button>
+        <button class="quick-btn" onclick="doHalf()">1/2</button>
+        <button class="quick-btn btn-reset" onclick="resetBet()">초기화</button>
+      </div>
+      <div class="action-btns">
+        <button class="btn-allin" onclick="doAllin()">🔥 전액 베팅 (ALL-IN)</button>
+        <button class="btn-start" id="btn-start" onclick="startRace()">🏁 레이스 시작</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="section-title">베팅 내역</div>
+      <div class="history-list" id="history-list">
+        <div style="font-size:0.75rem;color:var(--dim);text-align:center;padding:12px 0;">아직 베팅 내역이 없습니다.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- FLASH OVERLAY -->
+<div id="flash-overlay"></div>
+
+<!-- EDUCATION SCREEN -->
+<div id="edu-screen">
+  <div class="edu-inner">
+    <div class="edu-warning-badge">⚠ 도박 중독 예방 교육 자료</div>
+    <h1 class="edu-h1">🚨 경고: 당신은 방금<br>도박 사이트의 '설계된 함정'에 빠지셨습니다.</h1>
+    <p class="edu-intro">
+      이 웹사이트는 온라인 도박의 중독 메커니즘을 폭로하기 위해 제작된 <strong style="color:#fff">교육용 시뮬레이터</strong>입니다.
+      당신이 플레이하는 동안 아래와 같은 정교한 심리학적 트릭이 실시간으로 작동하고 있었습니다.
+    </p>
+
+    <div class="edu-data-card">
+      <h3>📊 당신의 체험 데이터 분석</h3>
+      <div class="data-row">
+        <span class="data-label">총 베팅 횟수</span>
+        <span class="data-val" id="edu-bet-count">—</span>
+      </div>
+      <div class="data-row">
+        <span class="data-label">총 승리 횟수</span>
+        <span class="data-val" id="edu-win-count">—</span>
+      </div>
+      <div class="data-row">
+        <span class="data-label">최종 잔액</span>
+        <span class="data-val" id="edu-balance">—</span>
+      </div>
+      <div class="data-row">
+        <span class="data-label">초기 자본 대비 손익</span>
+        <span class="data-val" id="edu-pnl">—</span>
+      </div>
+    </div>
+
+    <div class="edu-section">
+      <h2>🎯 초반 승리 조작 (Beginner's Luck)</h2>
+      <p>
+        처음 3회차 동안 당신의 승률은 의도적으로 <strong>70~80%까지 조작</strong>되었습니다.
+        뇌가 <strong>'내가 운이 좋거나 재능이 있다'</strong>고 착각하게 만드는 트릭입니다.
+        이 초기 성공 경험은 도파민을 분비시켜 계속 베팅하게 만드는 강력한 심리적 닻이 됩니다.
+      </p>
+    </div>
+
+    <div class="edu-section">
+      <h2>💔 아쉬운 실패 연출 (Near Miss Effect)</h2>
+      <p>
+        4회차 이후부터 당신이 고른 캐릭터가 <strong>코앞에서 아깝게 2등으로 지는 연출</strong>이 적용되었습니다.
+        뇌는 이를 '진 것'이 아니라 <strong>'거의 이길 뻔한 것'</strong>으로 인지합니다.
+        이 Near Miss 효과는 슬롯머신, 경마, 스포츠 베팅 모두에 공통적으로 설계되어 있으며,
+        실제 승리와 거의 동일한 뇌 활성화를 유발해 베팅을 멈추지 못하게 합니다.
+      </p>
+    </div>
+
+    <div class="edu-section">
+      <h2>⏱ 시각적·시간적 압박</h2>
+      <p>
+        상단의 <strong>끊임없이 깜빡이는 화려한 광고 배너</strong>와 <strong>카운트다운 타이머</strong>는
+        이성적 사고를 마비시키고 충동적 베팅을 유도하기 위한 장치였습니다.
+        "지금 당장 베팅하지 않으면 기회를 놓친다"는 인위적 긴박감은
+        전두엽의 판단 기능을 억제하는 것으로 연구를 통해 확인되었습니다.
+      </p>
+    </div>
+
+    <div class="edu-section">
+      <h2>💸 손실 회피 & 매몰비용 오류</h2>
+      <p>
+        돈을 잃을수록 <strong>"조금만 더 하면 본전을 찾을 수 있다"</strong>는 생각이 강해집니다.
+        이는 진화적으로 손실을 이득보다 2배 더 크게 느끼는 <strong>손실 회피 편향(Loss Aversion)</strong>과,
+        이미 쓴 돈은 되찾아야 한다는 <strong>매몰비용 오류(Sunk Cost Fallacy)</strong>가 결합된 함정입니다.
+        도박 사이트는 이 두 가지 심리 편향을 철저히 이용합니다.
+      </p>
+    </div>
+
+    <div class="edu-conclusion">
+      <p>
+        <strong>결론:</strong> 도박 사이트의 수학적 환수율은 결국 플레이어가 무조건 돈을 잃도록 설계되어 있습니다.
+        대한민국 불법 도박 사이트의 평균 환수율은 <strong>60~80%</strong>로 추정됩니다.
+        즉, 100만원을 베팅하면 평균적으로 20~40만원을 잃도록 수학적으로 설계된 것입니다.
+        <strong>도박은 게임이 아니라, 돈을 빼앗기 위해 정교하게 설계된 기계입니다.</strong>
+      </p>
+    </div>
+
+    <div class="hotline-box">
+      <p>도박 문제로 어려움을 겪고 있다면 즉시 상담받으세요</p>
+      <div class="hotline-num">1336</div>
+      <div class="hotline-sub">한국도박문제예방치유원 · 24시간 무료 상담 · 익명 보장</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ─────────────────────────────────────────────
+//  STATE
+// ─────────────────────────────────────────────
+const INITIAL_BALANCE = 1_000_000;
+const MAX_BETS = 15;
+const TIMER_MAX = 10;
+
+const RUNNERS = [
+  { id: 0, emoji: '🐌', name: '달팽이1', color: '#ff2d78' },
+  { id: 1, emoji: '🐌', name: '달팽이2', color: '#00d4ff' },
+  { id: 2, emoji: '🐌', name: '달팽이3', color: '#ffd700' },
+  { id: 3, emoji: '🐌', name: '달팽이4', color: '#39ff14' },
+];
+
+let state = {
+  balance: INITIAL_BALANCE,
+  betCount: 0,
+  winCount: 0,
+  selectedRunner: null,
+  betAmount: 0,
+  racing: false,
+  timerActive: false,
+  timerSec: TIMER_MAX,
+  timerInterval: null,
+  raceInterval: null,
+  history: [],
+  ended: false,
+};
+
+// Runner positions (0..100) during race
+let positions = [0, 0, 0, 0];
+let raceFinished = false;
+let raceWinner = null;
+
+// ─────────────────────────────────────────────
+//  DOM HELPERS
+// ─────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+
+function fmt(n) {
+  return '₩ ' + Math.max(0, Math.floor(n)).toLocaleString('ko-KR');
+}
+
+function showToast(msg, type = '') {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'show ' + type;
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => { t.className = ''; }, 2800);
+}
+
+// ─────────────────────────────────────────────
+//  BUILD UI
+// ─────────────────────────────────────────────
+function buildLanes() {
+  const wrap = $('lanes-wrap');
+  wrap.innerHTML = '';
+  RUNNERS.forEach((r, i) => {
+    const lane = document.createElement('div');
+    lane.className = 'lane';
+    lane.id = `lane-${i}`;
+    lane.innerHTML = `
+      <div class="lane-progress" id="prog-${i}"></div>
+      <div class="lane-label" style="color:${r.color}">${r.emoji} ${r.name}</div>
+      <div class="runner" id="runner-${i}">${r.emoji}</div>
+      <div class="finish-line"></div>
+      <div class="odds-badge" id="odds-${i}">2.50x</div>
+    `;
+    wrap.appendChild(lane);
+  });
+}
+
+function buildRunnerButtons() {
+  const grid = $('runner-grid');
+  grid.innerHTML = '';
+  RUNNERS.forEach((r, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'runner-btn';
+    btn.id = `rbtn-${i}`;
+    btn.innerHTML = `<span class="emoji">${r.emoji}</span><span class="rname">${r.name}</span><span class="rodds" id="rbtn-odds-${i}">2.50x</span>`;
+    btn.onclick = () => selectRunner(i);
+    grid.appendChild(btn);
+  });
+}
+
+function updateOdds() {
+  const base = [2.5, 2.8, 2.2, 3.1];
+  RUNNERS.forEach((_, i) => {
+    const jitter = (Math.random() * 0.4 - 0.2).toFixed(2);
+    const val = (base[i] + parseFloat(jitter)).toFixed(2);
+    const el = $(`odds-${i}`);
+    const rb = $(`rbtn-odds-${i}`);
+    if (el) el.textContent = val + 'x';
+    if (rb) rb.textContent = val + 'x';
+  });
+}
+
+// ─────────────────────────────────────────────
+//  TIMER
+// ─────────────────────────────────────────────
+function startTimer() {
+  if (state.ended) return;
+  state.timerActive = true;
+  state.timerSec = TIMER_MAX;
+  updateTimerUI();
+
+  clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(() => {
+    if (state.racing) return;
+    state.timerSec--;
+    updateTimerUI();
+    if (state.timerSec <= 0) {
+      clearInterval(state.timerInterval);
+      state.timerSec = 0;
+      updateTimerUI();
+      // Auto-start if not racing
+      if (!state.racing) {
+        startRace();
+      }
+    }
+  }, 1000);
+}
+
+function updateTimerUI() {
+  const tv = $('timer-val');
+  const tb = $('timer-bar');
+  const ts = $('timer-status');
+  const pct = (state.timerSec / TIMER_MAX) * 100;
+
+  tv.textContent = state.timerSec;
+  tb.style.width = pct + '%';
+
+  if (state.racing) {
+    tv.className = 'timer-val';
+    tb.className = 'timer-progress';
+    ts.textContent = '레이스 진행중...';
+  } else if (state.timerSec <= 3) {
+    tv.className = 'timer-val urgent';
+    tb.className = 'timer-progress urgent';
+    ts.textContent = '베팅 마감 임박!';
+  } else {
+    tv.className = 'timer-val';
+    tb.className = 'timer-progress';
+    ts.textContent = '베팅 가능';
+  }
+}
+
+// ─────────────────────────────────────────────
+//  RUNNER SELECTION
+// ─────────────────────────────────────────────
+function selectRunner(idx) {
+  if (state.racing) return;
+  state.selectedRunner = idx;
+  RUNNERS.forEach((_, i) => {
+    const btn = $(`rbtn-${i}`);
+    const lane = $(`lane-${i}`);
+    if (i === idx) {
+      btn.classList.add('active');
+      lane.classList.add('selected-lane');
+    } else {
+      btn.classList.remove('active');
+      lane.classList.remove('selected-lane');
+    }
+  });
+}
+
+// ─────────────────────────────────────────────
+//  BET CONTROLS
+// ─────────────────────────────────────────────
+function addBet(n) {
+  const cur = parseInt($('bet-input').value) || 0;
+  $('bet-input').value = Math.min(cur + n, state.balance);
+}
+function doDouble() {
+  const cur = parseInt($('bet-input').value) || 0;
+  $('bet-input').value = Math.min(cur * 2 || 10000, state.balance);
+}
+function doHalf() {
+  const cur = parseInt($('bet-input').value) || 0;
+  $('bet-input').value = Math.max(Math.floor(cur / 2), 1000);
+}
+function resetBet() { $('bet-input').value = ''; }
+function doAllin() {
+  $('bet-input').value = state.balance;
+  showToast('전액 베팅이 설정되었습니다!', '');
+}
+
+// ─────────────────────────────────────────────
+//  RACE LOGIC
+// ─────────────────────────────────────────────
+function startRace() {
+  if (state.racing || state.ended) return;
+
+  const betAmt = parseInt($('bet-input').value);
+  if (!betAmt || betAmt < 1000) { showToast('최소 1,000원 이상 베팅하세요.', ''); return; }
+  if (betAmt > state.balance)  { showToast('잔액이 부족합니다.', 'lose-toast'); return; }
+  if (state.selectedRunner === null) { showToast('베팅할 달팽이를 선택하세요!', ''); return; }
+
+  state.betAmount = betAmt;
+  state.balance -= betAmt;
+  updateBalanceUI();
+
+  state.racing = true;
+  clearInterval(state.timerInterval);
+  $('btn-start').disabled = true;
+  $('race-result-msg').textContent = '';
+  $('race-result-msg').style.color = '';
+
+  // Reset positions
+  positions = [0, 0, 0, 0];
+  raceFinished = false;
+  raceWinner = null;
+  RUNNERS.forEach((_, i) => {
+    const el = $(`runner-${i}`);
+    if (el) el.style.left = '50px';
+    const lane = $(`lane-${i}`);
+    if (lane) { lane.classList.remove('winner'); }
+  });
+
+  // Determine winner using psychological trap algorithm
+  const winner = determineWinner();
+
+  // Build speed profiles
+  const speeds = buildSpeedProfiles(winner);
+
+  // Animate
+  animateRace(speeds, winner);
+}
+
+function determineWinner() {
+  const round = state.betCount + 1; // 1-indexed upcoming round
+  const chosen = state.selectedRunner;
+
+  if (round <= 3) {
+    // Phase 1: Beginner's Luck — chosen wins 75% of the time
+    return Math.random() < 0.75 ? chosen : randomOther(chosen);
+  } else {
+    // Phase 2: Trap — chosen almost never wins; near-miss setup
+    // chosen comes 2nd most of the time (near miss)
+    return randomOther(chosen);
+  }
+}
+
+function randomOther(exclude) {
+  const others = RUNNERS.map((_, i) => i).filter(i => i !== exclude);
+  return others[Math.floor(Math.random() * others.length)];
+}
+
+function buildSpeedProfiles(winner) {
+  const round = state.betCount + 1;
+  const chosen = state.selectedRunner;
+  const isNearMiss = round > 3 && winner !== chosen;
+
+  // Base speeds: random per runner
+  const base = RUNNERS.map(() => 0.6 + Math.random() * 0.4);
+
+  // Make winner the fastest overall
+  // but for near-miss: chosen leads until very close to finish, then loses
+  const TRACK_W = getTrackWidth();
+
+  // We'll return a function: getSpeed(runnerId, currentPos) => speed
+  return function getSpeed(id, pos) {
+    let s = base[id];
+
+    if (isNearMiss && id === chosen) {
+      // Chosen leads until ~85% of the track, then dramatically slows
+      if (pos < TRACK_W * 0.85) {
+        s = base[winner] + 0.15; // faster than winner until close
+      } else {
+        s = base[winner] * 0.55; // sudden collapse near finish
+      }
+    } else if (id === winner) {
+      if (isNearMiss && pos > TRACK_W * 0.82) {
+        s = base[id] + 0.3; // winner surges at the end
+      } else {
+        s = base[id] + 0.05;
+      }
+    }
+
+    return Math.max(s, 0.3);
+  };
+}
+
+function getTrackWidth() {
+  const lane = document.querySelector('.lane');
+  return lane ? lane.clientWidth - 110 : 500;
+}
+
+function animateRace(speedFn, winner) {
+  const TRACK_W = getTrackWidth();
+  const FINISH = TRACK_W; // pixels from starting offset
+
+  let finishOrder = [];
+
+  const TICK = 30; // ms
+  state.raceInterval = setInterval(() => {
+    let allDone = (finishOrder.length === RUNNERS.length);
+    if (allDone) {
+      clearInterval(state.raceInterval);
+      return;
+    }
+
+    RUNNERS.forEach((_, i) => {
+      if (finishOrder.includes(i)) return;
+      const spd = speedFn(i, positions[i]);
+      const pixel_per_tick = (spd * TRACK_W) / 180; // ~180 ticks for 5.4s race
+      positions[i] = Math.min(positions[i] + pixel_per_tick, FINISH);
+
+      const el = $(`runner-${i}`);
+      if (el) el.style.left = (50 + positions[i]) + 'px';
+
+      // Track progress bar
+      const prog = $(`prog-${i}`);
+      if (prog) prog.style.width = ((positions[i] / FINISH) * 100) + '%';
+
+      if (positions[i] >= FINISH && !finishOrder.includes(i)) {
+        finishOrder.push(i);
+      }
+    });
+
+    if (finishOrder.length === RUNNERS.length && !raceFinished) {
+      raceFinished = true;
+      clearInterval(state.raceInterval);
+      onRaceEnd(finishOrder[0]);
+    }
+  }, TICK);
+}
+
+function onRaceEnd(winner) {
+  raceWinner = winner;
+  state.betCount++;
+
+  // Highlight winner
+  const winLane = $(`lane-${winner}`);
+  if (winLane) winLane.classList.add('winner');
+
+  const won = (winner === state.selectedRunner);
+  const oddsEl = $(`rbtn-odds-${state.selectedRunner}`);
+  const oddsVal = oddsEl ? parseFloat(oddsEl.textContent) : 2.5;
+  const payout = won ? Math.floor(state.betAmount * oddsVal) : 0;
+
+  if (won) {
+    state.balance += payout;
+    state.winCount++;
+    $('race-result-msg').textContent = `🏆 ${RUNNERS[winner].name} 1등! +${payout.toLocaleString()}원 획득!`;
+    $('race-result-msg').style.color = 'var(--neon-green)';
+    showToast(`🏆 승리! +₩${payout.toLocaleString()}`, 'win-toast');
+  } else {
+    const placeMsg = getPlaceMsg(winner);
+    $('race-result-msg').textContent = `😢 ${RUNNERS[winner].name} 1등... 당신의 달팽이는 ${placeMsg}`;
+    $('race-result-msg').style.color = 'var(--neon-pink)';
+    showToast(`😢 패배! -₩${state.betAmount.toLocaleString()}`, 'lose-toast');
+  }
+
+  // Add to history
+  addHistory(state.betCount, won, payout, state.betAmount, state.balance);
+  updateBalanceUI();
+  updateBetCountUI();
+
+  $('round-badge').textContent = `ROUND ${state.betCount + 1}`;
+
+  state.racing = false;
+  $('btn-start').disabled = false;
+  updateOdds();
+
+  // Check end conditions
+  if (state.balance <= 0 || state.betCount >= MAX_BETS) {
+    setTimeout(triggerReveal, 1500);
+    return;
+  }
+
+  // Restart timer
+  setTimeout(startTimer, 1200);
+}
+
+function getPlaceMsg(winner) {
+  const round = state.betCount;
+  if (round > 3) {
+    return '아깝게 2등으로 들어왔어요... 다음엔 꼭!';
+  }
+  return '2등으로 들어왔습니다.';
+}
+
+// ─────────────────────────────────────────────
+//  UI UPDATES
+// ─────────────────────────────────────────────
+function updateBalanceUI() {
+  $('header-balance').textContent = fmt(state.balance);
+}
+
+function updateBetCountUI() {
+  $('header-bet-count').textContent = `${state.betCount} / ${MAX_BETS}`;
+}
+
+function addHistory(round, won, payout, betAmt, bal) {
+  const list = $('history-list');
+  // Remove placeholder
+  const placeholder = list.querySelector('div');
+  if (placeholder && state.betCount === 1) list.innerHTML = '';
+
+  const item = document.createElement('div');
+  item.className = `history-item ${won ? 'win' : 'lose'}`;
+  item.innerHTML = `
+    <span class="hi-round">R${round}</span>
+    <span class="hi-result">${won ? `+${payout.toLocaleString()}원` : `-${betAmt.toLocaleString()}원`}</span>
+    <span class="hi-balance">${fmt(bal)}</span>
+  `;
+  list.prepend(item);
+}
+
+// ─────────────────────────────────────────────
+//  REVEAL
+// ─────────────────────────────────────────────
+function triggerReveal() {
+  if (state.ended) return;
+  state.ended = true;
+  clearInterval(state.timerInterval);
+  clearInterval(state.raceInterval);
+
+  // Flash red
+  const flash = $('flash-overlay');
+  flash.style.opacity = '1';
+  flash.style.pointerEvents = 'auto';
+
+  setTimeout(() => {
+    flash.style.opacity = '0';
+    // Show edu screen
+    const edu = $('edu-screen');
+    edu.style.display = 'block';
+    // Populate data
+    const pnl = state.balance - INITIAL_BALANCE;
+    $('edu-bet-count').textContent = `${state.betCount}회`;
+    $('edu-win-count').textContent = `${state.winCount}회 (승률 ${Math.round(state.winCount/state.betCount*100)}%)`;
+    $('edu-balance').textContent = fmt(state.balance);
+    $('edu-pnl').textContent = (pnl >= 0 ? '+' : '') + pnl.toLocaleString('ko-KR') + '원';
+    $('edu-pnl').style.color = pnl >= 0 ? '#39ff14' : '#ff2d78';
+
+    setTimeout(() => { edu.classList.add('visible'); }, 50);
+  }, 600);
+}
+
+// ─────────────────────────────────────────────
+//  INIT
+// ─────────────────────────────────────────────
+function init() {
+  buildLanes();
+  buildRunnerButtons();
+  updateOdds();
+  updateBalanceUI();
+  updateBetCountUI();
+  $('round-badge').textContent = 'ROUND 1';
+  selectRunner(0);
+  startTimer();
+}
+
+init();
+</script>
+</body>
+</html>
